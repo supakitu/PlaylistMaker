@@ -23,11 +23,15 @@ class TracksAdapter(private val tracks: List<Track>) : RecyclerView.Adapter<Trac
 
             val trackJson = App.gson.toJson(tracks[position])
             val intent = Intent(holder.itemView.context, AudioPlayerActivity::class.java)
-                .putExtra("TRACK", trackJson)
+                .putExtra(TRACK_KEY, trackJson)
 
             holder.itemView.context.startActivity(intent)
         }
     }
 
     override fun getItemCount(): Int = tracks.size
+
+    companion object {
+        const val TRACK_KEY = "TRACK"
+    }
 }

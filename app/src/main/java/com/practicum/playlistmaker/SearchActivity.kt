@@ -3,7 +3,6 @@ package com.practicum.playlistmaker
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -74,7 +73,7 @@ class SearchActivity : AppCompatActivity() {
         rvTracks.adapter = TracksAdapter(tracks)
 
         etSearch.setOnFocusChangeListener { _, _ ->
-            toggleRecentTracksVisibility()
+            toggleRvTracksVisibility()
         }
         etSearch.requestFocus()
         etSearch.addTextChangedListener(object : TextWatcher {
@@ -83,7 +82,7 @@ class SearchActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 btnClearText.isVisible = !s.isNullOrEmpty()
 
-                toggleRecentTracksVisibility()
+                toggleRvTracksVisibility()
             }
 
             override fun afterTextChanged(s: Editable?) {}
@@ -91,7 +90,7 @@ class SearchActivity : AppCompatActivity() {
         etSearch.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 if (etSearch.text.isNotEmpty()) {
-                    search(etSearch.text.toString())
+                    searchTracks(etSearch.text.toString())
                     lastSearchQuery = etSearch.text.toString()
 
                     hideRvTracks()
@@ -108,8 +107,10 @@ class SearchActivity : AppCompatActivity() {
         }
 
         btnUpdate.setOnClickListener {
+            val lastSearchQuery = lastSearchQuery
+
             if (lastSearchQuery != null) {
-                search(lastSearchQuery!!)
+                searchTracks(lastSearchQuery)
 
                 showProgressBar()
                 hideOfflineState()
@@ -141,7 +142,7 @@ class SearchActivity : AppCompatActivity() {
         btnClearHistory = findViewById(R.id.btn_clear_history)
     }
 
-    private fun toggleRecentTracksVisibility() {
+    private fun toggleRvTracksVisibility() {
         if (SearchHistory.recentTracks.isNotEmpty() && etSearch.hasFocus() && etSearch.text.isEmpty()) {
             hideRvTracks()
             showRecentTracks()
@@ -150,24 +151,23 @@ class SearchActivity : AppCompatActivity() {
         }
     }
 
-    private fun search(text: String) {
+    private fun searchTracks(query: String) {
         val callback = object : Callback<TracksResponse> {
-            override fun onResponse(call: Call<TracksResponse>, response: Response<TracksResponse>) {
+            override fun onResponse(
+                call: Call<TracksResponse>,
+                response: Response<TracksResponse>,
+            ) {
                 hideProgressBar()
                 hideRecentTracks()
 
-                if (response.body() != null) {
-                    val responseBody = response.body()!!
+                val results = response.body()?.results ?: emptyList()
 
-                    if (responseBody.results.isNotEmpty()) {
-                        tracks.clear()
-                        tracks.addAll(responseBody.results)
+                if (results.isNotEmpty()) {
+                    tracks.clear()
+                    tracks.addAll(results)
 
-                        rvTracks.adapter?.notifyDataSetChanged()
-                        showRvTracks()
-                    } else {
-                        showEmptyState()
-                    }
+                    rvTracks.adapter?.notifyDataSetChanged()
+                    showRvTracks()
                 } else {
                     showEmptyState()
                 }
@@ -179,7 +179,7 @@ class SearchActivity : AppCompatActivity() {
             }
         }
 
-        iTunesApiService.search(text).enqueue(callback)
+        iTunesApiService.search(query.trim()).enqueue(callback)
     }
 
     private fun showRvTracks() {

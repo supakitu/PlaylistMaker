@@ -26,8 +26,7 @@
         android:layout_height="@dimen/item_height"
         android:foreground="?attr/selectableItemBackground"
         android:paddingHorizontal="@dimen/margin_horizontal"
-        android:text="@string/black_theme"
-        app:switchTextAppearance="@style/Regular.16" />
+        android:text="@string/black_theme" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_share"

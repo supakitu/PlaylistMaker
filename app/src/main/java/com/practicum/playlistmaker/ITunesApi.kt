@@ -7,5 +7,5 @@ import retrofit2.http.Query
 interface ITunesApi {
 
     @GET("/search?entity=song")
-    fun search(@Query("term") text: String): Call<TracksResponse>
+    fun search(@Query("term") query: String): Call<TracksResponse>
 }

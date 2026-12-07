@@ -71,7 +71,7 @@ class AudioPlayerActivity : AppCompatActivity() {
     }
 
     private fun renderTrackFromIntent() {
-        val trackJson = intent.getStringExtra("TRACK")
+        val trackJson = intent.getStringExtra(TRACK_KEY)
 
         if (trackJson != null) {
             val track = App.gson.fromJson(trackJson, Track::class.java)
@@ -109,5 +109,9 @@ class AudioPlayerActivity : AppCompatActivity() {
 
         tvPrimaryGenreNameColumnRight.text = track.primaryGenreName
         tvCountryColumnRight.text = track.country
+    }
+
+    companion object {
+        const val TRACK_KEY = "TRACK"
     }
 }

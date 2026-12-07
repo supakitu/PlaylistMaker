@@ -5,7 +5,8 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 
-class RecentTracksAdapter(private val recentTracks: List<Track>) : RecyclerView.Adapter<TrackViewHolder>() {
+class RecentTracksAdapter(private val recentTracks: List<Track>) :
+    RecyclerView.Adapter<TrackViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TrackViewHolder {
         val itemView = LayoutInflater
@@ -21,11 +22,15 @@ class RecentTracksAdapter(private val recentTracks: List<Track>) : RecyclerView.
         holder.itemView.setOnClickListener {
             val trackJson = App.gson.toJson(recentTracks[position])
             val intent = Intent(holder.itemView.context, AudioPlayerActivity::class.java)
-                .putExtra("TRACK", trackJson)
+                .putExtra(TRACK_KEY, trackJson)
 
             holder.itemView.context.startActivity(intent)
         }
     }
 
     override fun getItemCount(): Int = recentTracks.size
+
+    companion object {
+        const val TRACK_KEY = "TRACK"
+    }
 }
