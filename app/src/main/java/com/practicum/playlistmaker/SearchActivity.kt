@@ -99,7 +99,7 @@ class SearchActivity : AppCompatActivity() {
 
                 val trackJson = App.gson.toJson(tracks[position])
                 val intent = Intent(context, AudioPlayerActivity::class.java)
-                    .putExtra(TRACK_KEY, trackJson)
+                    .putExtra(IntentKey.TRACK.name, trackJson)
 
                 context.startActivity(intent)
                 mainHandler.postDelayed(clickRunnable, CLICK_DELAY)
@@ -112,7 +112,7 @@ class SearchActivity : AppCompatActivity() {
 
                 val trackJson = App.gson.toJson(tracks[position])
                 val intent = Intent(context, AudioPlayerActivity::class.java)
-                    .putExtra(TRACK_KEY, trackJson)
+                    .putExtra(IntentKey.TRACK.name, trackJson)
 
                 context.startActivity(intent)
                 mainHandler.postDelayed(clickRunnable, CLICK_DELAY)
@@ -284,6 +284,5 @@ class SearchActivity : AppCompatActivity() {
     companion object {
         private const val SEARCH_QUERY_DELAY = 1000L
         private const val CLICK_DELAY = 1000L
-        private const val TRACK_KEY = "TRACK_KEY"
     }
 }

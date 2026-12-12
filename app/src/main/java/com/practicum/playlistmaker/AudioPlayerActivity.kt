@@ -112,7 +112,7 @@ class AudioPlayerActivity : AppCompatActivity() {
     }
 
     private fun initTrackFromIntent() {
-        val trackJson = intent.getStringExtra(TRACK_KEY)
+        val trackJson = intent.getStringExtra(IntentKey.TRACK.name)
         track = App.gson.fromJson(trackJson, Track::class.java)
     }
 
@@ -157,6 +157,9 @@ class AudioPlayerActivity : AppCompatActivity() {
         player.setOnCompletionListener {
             btnPlay.setIconResource(R.drawable.icon_play)
             playerState = PlayerState.PREPARED
+
+            mainHandler.removeCallbacks(countdownRunnable)
+            tvTrackTimeRemaining.text = "0:00"
         }
     }
 
@@ -165,7 +168,7 @@ class AudioPlayerActivity : AppCompatActivity() {
         btnPlay.setIconResource(R.drawable.icon_pause)
         playerState = PlayerState.PLAYING
 
-        countDown()
+        mainHandler.post(countdownRunnable)
     }
 
     private fun pausePlayer() {
@@ -176,15 +179,7 @@ class AudioPlayerActivity : AppCompatActivity() {
         mainHandler.removeCallbacks(countdownRunnable)
     }
 
-    private fun countDown() {
-        mainHandler.post(countdownRunnable)
-    }
-
     private fun getCurrentPosition() = player.currentPosition.toLong()
-
-    companion object {
-        private const val TRACK_KEY = "TRACK_KEY"
-    }
 
     private enum class PlayerState {
         DEFAULT,
