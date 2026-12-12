@@ -29,8 +29,17 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        bindViews()
+        setupViews()
+        setupListeners()
+    }
 
+    private fun setupViews() {
+        btnSearch = findViewById(R.id.btn_search)
+        btnSettings = findViewById(R.id.btn_settings)
+        btnMediaLibrary = findViewById(R.id.btn_media_library)
+    }
+
+    private fun setupListeners() {
         btnSearch.setOnClickListener {
             startActivity(Intent(this, SearchActivity::class.java))
         }
@@ -42,11 +51,5 @@ class MainActivity : AppCompatActivity() {
         btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-    }
-
-    private fun bindViews() {
-        btnSearch = findViewById(R.id.btn_search)
-        btnSettings = findViewById(R.id.btn_settings)
-        btnMediaLibrary = findViewById(R.id.btn_media_library)
     }
 }

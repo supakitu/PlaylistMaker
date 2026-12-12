@@ -10,8 +10,8 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        sharedPrefs = getSharedPreferences(PrefsKeys.PLAYLIST_MAKER.key, MODE_PRIVATE)
-        val isDarkTheme = sharedPrefs.getBoolean(PrefsKeys.DARK_THEME.key, DARK_THEME_DEFAULT)
+        sharedPrefs = getSharedPreferences(PrefsKey.PLAYLIST_MAKER.name, MODE_PRIVATE)
+        val isDarkTheme = sharedPrefs.getBoolean(PrefsKey.DARK_THEME.name, DARK_THEME_DEFAULT)
 
         switchTheme(isDarkTheme)
     }
