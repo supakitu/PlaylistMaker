@@ -1,8 +1,10 @@
 package com.practicum.playlistmaker
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.Button
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -16,7 +18,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         setContentView(R.layout.activity_main)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -24,8 +29,17 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        bindViews()
+        setupViews()
+        setupListeners()
+    }
 
+    private fun setupViews() {
+        btnSearch = findViewById(R.id.btn_search)
+        btnSettings = findViewById(R.id.btn_settings)
+        btnMediaLibrary = findViewById(R.id.btn_media_library)
+    }
+
+    private fun setupListeners() {
         btnSearch.setOnClickListener {
             startActivity(Intent(this, SearchActivity::class.java))
         }
@@ -37,11 +51,5 @@ class MainActivity : AppCompatActivity() {
         btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-    }
-
-    private fun bindViews() {
-        btnSearch = findViewById(R.id.btn_search)
-        btnSettings = findViewById(R.id.btn_settings)
-        btnMediaLibrary = findViewById(R.id.btn_media_library)
     }
 }

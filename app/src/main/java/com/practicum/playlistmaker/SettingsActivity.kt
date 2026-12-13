@@ -30,17 +30,29 @@ class SettingsActivity : AppCompatActivity() {
             insets
         }
 
-        bindViews()
-
-        toolbar.setNavigationOnClickListener { finish() }
+        setupViews()
+        setupListeners()
 
         switchDarkTheme.isChecked = App.sharedPrefs.getBoolean(
-            PrefsKeys.DARK_THEME.key,
+            PrefsKey.DARK_THEME.name,
             App.DARK_THEME_DEFAULT
         )
+    }
+
+    private fun setupViews() {
+        toolbar = findViewById(R.id.toolbar)
+        switchDarkTheme = findViewById(R.id.switch_dark_theme)
+        btnShare = findViewById(R.id.btn_share)
+        btnSupport = findViewById(R.id.btn_support)
+        btnUserAgreement = findViewById(R.id.btn_user_agreement)
+    }
+
+    private fun setupListeners() {
+        toolbar.setNavigationOnClickListener { finish() }
+
         switchDarkTheme.setOnCheckedChangeListener { _, isChecked ->
             App.sharedPrefs.edit {
-                putBoolean(PrefsKeys.DARK_THEME.key, isChecked)
+                putBoolean(PrefsKey.DARK_THEME.name, isChecked)
             }
 
             App.switchTheme(isChecked)
@@ -73,13 +85,5 @@ class SettingsActivity : AppCompatActivity() {
 
             startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
         }
-    }
-
-    private fun bindViews() {
-        toolbar = findViewById(R.id.toolbar)
-        switchDarkTheme = findViewById(R.id.switch_dark_theme)
-        btnShare = findViewById(R.id.btn_share)
-        btnSupport = findViewById(R.id.btn_support)
-        btnUserAgreement = findViewById(R.id.btn_user_agreement)
     }
 }

@@ -21,12 +21,15 @@ class MediaLibraryActivity : AppCompatActivity() {
             insets
         }
 
-        bindViews()
-
-        toolbar.setNavigationOnClickListener { finish() }
+        setupViews()
+        setupListeners()
     }
 
-    private fun bindViews() {
+    private fun setupViews() {
         toolbar = findViewById(R.id.toolbar)
+    }
+
+    private fun setupListeners() {
+        toolbar.setNavigationOnClickListener { finish() }
     }
 }

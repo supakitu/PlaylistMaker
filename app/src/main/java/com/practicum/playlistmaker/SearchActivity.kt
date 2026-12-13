@@ -1,9 +1,9 @@
 package com.practicum.playlistmaker
 
+import android.content.Intent
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
-import android.view.View
+import android.os.Handler
+import android.os.Looper
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -18,6 +18,7 @@ import androidx.core.content.edit
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.RecyclerView
 import retrofit2.Call
 import retrofit2.Callback
@@ -34,7 +35,13 @@ class SearchActivity : AppCompatActivity() {
     private val iTunesApiService = retrofit.create(ITunesApi::class.java)
 
     private val tracks = mutableListOf<Track>()
+    private val searchHistory = SearchHistory()
+
     private var lastSearchQuery: String? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val searchRunnable = Runnable { searchRequest() }
+    private val clickRunnable = Runnable { isClickAllowed = true }
+    private var isClickAllowed = true
 
     private lateinit var toolbar: Toolbar
     private lateinit var btnClearText: ImageButton
@@ -58,76 +65,20 @@ class SearchActivity : AppCompatActivity() {
             insets
         }
 
-        bindViews()
+        searchHistory.fetchData()
 
-        toolbar.setNavigationOnClickListener { finish() }
-
-        btnClearText.setOnClickListener {
-            etSearch.setText("")
-            val inputMethodManager = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
-            inputMethodManager?.hideSoftInputFromWindow(toolbar.windowToken, 0)
-        }
-
-        SearchHistory.fetchData()
-        rvRecentTracks.adapter = RecentTracksAdapter(SearchHistory.recentTracks)
-
-        rvTracks.adapter = TracksAdapter(tracks)
-
-        etSearch.setOnFocusChangeListener { _, _ ->
-            toggleRecentTracksVisibility()
-        }
-        etSearch.requestFocus()
-        etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                btnClearText.isVisible = !s.isNullOrEmpty()
-
-                toggleRecentTracksVisibility()
-            }
-
-            override fun afterTextChanged(s: Editable?) {}
-        })
-        etSearch.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                if (etSearch.text.isNotEmpty()) {
-                    search(etSearch.text.toString())
-                    lastSearchQuery = etSearch.text.toString()
-
-                    hideRvTracks()
-                    hideEmptyState()
-                    hideOfflineState()
-
-                    showProgressBar()
-                }
-
-                true
-            } else {
-                false
-            }
-        }
-
-        btnUpdate.setOnClickListener {
-            if (lastSearchQuery != null) {
-                search(lastSearchQuery!!)
-
-                showProgressBar()
-                hideOfflineState()
-            }
-        }
-
-        btnClearHistory.setOnClickListener {
-            App.sharedPrefs.edit {
-                remove(PrefsKeys.RECENT_TRACKS.key)
-            }
-
-            SearchHistory.recentTracks.clear()
-
-            hideRecentTracks()
-        }
+        setupViews()
+        setupListeners()
     }
 
-    private fun bindViews() {
+    override fun onDestroy() {
+        super.onDestroy()
+
+        mainHandler.removeCallbacks(searchRunnable)
+        mainHandler.removeCallbacks(clickRunnable)
+    }
+
+    private fun setupViews() {
         toolbar = findViewById(R.id.toolbar)
         btnClearText = findViewById(R.id.btn_clear_text)
         rvTracks = findViewById(R.id.rv_tracks)
@@ -139,35 +90,134 @@ class SearchActivity : AppCompatActivity() {
         tvRecentTracks = findViewById(R.id.tv_recent_tracks)
         rvRecentTracks = findViewById(R.id.rv_recent_tracks)
         btnClearHistory = findViewById(R.id.btn_clear_history)
+
+        rvTracks.adapter = TracksAdapter(tracks) { tracks, position, context ->
+            if (isClickAllowed) {
+                isClickAllowed = false
+
+                searchHistory.put(tracks[position])
+
+                val trackJson = App.gson.toJson(tracks[position])
+                val intent = Intent(context, AudioPlayerActivity::class.java)
+                    .putExtra(IntentKey.TRACK.name, trackJson)
+
+                context.startActivity(intent)
+                mainHandler.postDelayed(clickRunnable, CLICK_DELAY)
+            }
+        }
+
+        rvRecentTracks.adapter = RecentTracksAdapter(searchHistory.recentTracks) { tracks, position, context ->
+            if (isClickAllowed) {
+                isClickAllowed = false
+
+                val trackJson = App.gson.toJson(tracks[position])
+                val intent = Intent(context, AudioPlayerActivity::class.java)
+                    .putExtra(IntentKey.TRACK.name, trackJson)
+
+                context.startActivity(intent)
+                mainHandler.postDelayed(clickRunnable, CLICK_DELAY)
+            }
+        }
     }
 
-    private fun toggleRecentTracksVisibility() {
-        if (SearchHistory.recentTracks.isNotEmpty() && etSearch.hasFocus() && etSearch.text.isEmpty()) {
+    private fun setupListeners() {
+        toolbar.setNavigationOnClickListener { finish() }
+
+        btnClearText.setOnClickListener {
+            etSearch.setText("")
+            val inputMethodManager = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+            inputMethodManager?.hideSoftInputFromWindow(toolbar.windowToken, 0)
+        }
+
+        etSearch.setOnFocusChangeListener { _, _ ->
+            toggleRvTracksVisibility()
+        }
+
+        etSearch.requestFocus()
+
+        etSearch.doOnTextChanged { text, _, _, _ ->
+            btnClearText.isVisible = !text.isNullOrEmpty()
+            toggleRvTracksVisibility()
+            searchDebounce()
+        }
+
+        etSearch.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                searchRequest()
+
+                true
+            } else {
+                false
+            }
+        }
+
+        btnUpdate.setOnClickListener {
+            val lastSearchQuery = lastSearchQuery
+
+            if (lastSearchQuery != null) {
+                searchTracks(lastSearchQuery)
+
+                showProgressBar()
+                hideOfflineState()
+            }
+        }
+
+        btnClearHistory.setOnClickListener {
+            App.sharedPrefs.edit {
+                remove(PrefsKey.RECENT_TRACKS.name)
+            }
+
+            searchHistory.recentTracks.clear()
+            hideRecentTracks()
+        }
+    }
+
+    private fun searchDebounce() {
+        mainHandler.removeCallbacks(searchRunnable)
+        mainHandler.postDelayed(searchRunnable, SEARCH_QUERY_DELAY)
+    }
+
+    private fun searchRequest() {
+        val query = etSearch.text.toString().trim()
+
+        if (query.isNotBlank()) {
+            searchTracks(query)
+            lastSearchQuery = query
+
             hideRvTracks()
+            hideEmptyState()
+            hideOfflineState()
+
+            showProgressBar()
+        }
+    }
+
+    private fun toggleRvTracksVisibility() {
+        if (searchHistory.recentTracks.isNotEmpty() && etSearch.hasFocus() && etSearch.text.isEmpty()) {
+            hideRvTracks()
+            hideEmptyState()
+            hideOfflineState()
+
             showRecentTracks()
         } else {
             hideRecentTracks()
         }
     }
 
-    private fun search(text: String) {
+    private fun searchTracks(query: String) {
         val callback = object : Callback<TracksResponse> {
             override fun onResponse(call: Call<TracksResponse>, response: Response<TracksResponse>) {
                 hideProgressBar()
                 hideRecentTracks()
 
-                if (response.body() != null) {
-                    val responseBody = response.body()!!
+                val results = response.body()?.results
 
-                    if (responseBody.results.isNotEmpty()) {
-                        tracks.clear()
-                        tracks.addAll(responseBody.results)
+                if (!results.isNullOrEmpty()) {
+                    tracks.clear()
+                    tracks.addAll(results)
 
-                        rvTracks.adapter?.notifyDataSetChanged()
-                        showRvTracks()
-                    } else {
-                        showEmptyState()
-                    }
+                    rvTracks.adapter?.notifyDataSetChanged()
+                    showRvTracks()
                 } else {
                     showEmptyState()
                 }
@@ -179,7 +229,7 @@ class SearchActivity : AppCompatActivity() {
             }
         }
 
-        iTunesApiService.search(text).enqueue(callback)
+        iTunesApiService.search(query).enqueue(callback)
     }
 
     private fun showRvTracks() {
@@ -218,10 +268,6 @@ class SearchActivity : AppCompatActivity() {
     }
 
     private fun showRecentTracks() {
-        hideEmptyState()
-        hideOfflineState()
-        hideRecentTracks()
-
         rvRecentTracks.adapter?.notifyDataSetChanged()
 
         tvRecentTracks.isVisible = true
@@ -233,5 +279,10 @@ class SearchActivity : AppCompatActivity() {
         tvRecentTracks.isVisible = false
         rvRecentTracks.isVisible = false
         btnClearHistory.isVisible = false
+    }
+
+    companion object {
+        private const val SEARCH_QUERY_DELAY = 1000L
+        private const val CLICK_DELAY = 1000L
     }
 }

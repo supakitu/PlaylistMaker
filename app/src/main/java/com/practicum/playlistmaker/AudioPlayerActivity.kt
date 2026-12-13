@@ -1,7 +1,9 @@
 package com.practicum.playlistmaker
 
+import android.media.MediaPlayer
 import android.os.Bundle
-import android.widget.Button
+import android.os.Handler
+import android.os.Looper
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
@@ -12,6 +14,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
+import com.google.android.material.button.MaterialButton
 
 class AudioPlayerActivity : AppCompatActivity() {
 
@@ -19,9 +22,9 @@ class AudioPlayerActivity : AppCompatActivity() {
     private lateinit var imageArtwork: ImageView
     private lateinit var tvTrackName: TextView
     private lateinit var tvArtistName: TextView
-    private lateinit var btnAddToMediaLibrary: Button
-    private lateinit var btnPlay: Button
-    private lateinit var btnAddToFavorites: Button
+    private lateinit var btnAddToMediaLibrary: MaterialButton
+    private lateinit var btnPlay: MaterialButton
+    private lateinit var btnAddToFavorites: MaterialButton
     private lateinit var tvTrackTimeRemaining: TextView
 
     private lateinit var tvCollectionNameColumnLeft: TextView
@@ -33,6 +36,17 @@ class AudioPlayerActivity : AppCompatActivity() {
     private lateinit var tvPrimaryGenreNameColumnRight: TextView
     private lateinit var tvCountryColumnRight: TextView
 
+    private lateinit var track: Track
+
+    private var player = MediaPlayer()
+    private var playerState = PlayerState.DEFAULT
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val countdownRunnable: Runnable = Runnable {
+        tvTrackTimeRemaining.text = getCurrentPosition().toMmSs()
+        mainHandler.postDelayed(countdownRunnable, 300L)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -43,14 +57,29 @@ class AudioPlayerActivity : AppCompatActivity() {
             insets
         }
 
-        bindViews()
+        setupViews()
+        setupListeners()
 
-        toolbar.setNavigationOnClickListener { finish() }
+        initTrackFromIntent()
+        renderTrack(track)
 
-        renderTrackFromIntent()
+        initPlayer()
     }
 
-    private fun bindViews() {
+    override fun onPause() {
+        super.onPause()
+
+        pausePlayer()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+
+        mainHandler.removeCallbacks(countdownRunnable)
+        player.release()
+    }
+
+    private fun setupViews() {
         toolbar = findViewById(R.id.toolbar)
         imageArtwork = findViewById(R.id.image_artwork)
         tvTrackName = findViewById(R.id.tv_track_name)
@@ -70,44 +99,92 @@ class AudioPlayerActivity : AppCompatActivity() {
         tvCountryColumnRight = findViewById(R.id.tv_country_column_right)
     }
 
-    private fun renderTrackFromIntent() {
-        val trackJson = intent.getStringExtra("TRACK")
+    private fun setupListeners() {
+        toolbar.setNavigationOnClickListener { finish() }
 
-        if (trackJson != null) {
-            val track = App.gson.fromJson(trackJson, Track::class.java)
-
-            bindTrack(track)
+        btnPlay.setOnClickListener {
+            when (playerState) {
+                PlayerState.DEFAULT -> {}
+                PlayerState.PREPARED, PlayerState.PAUSED -> startPlayer()
+                PlayerState.PLAYING -> pausePlayer()
+            }
         }
     }
 
-    private fun bindTrack(track: Track) {
+    private fun initTrackFromIntent() {
+        val trackJson = intent.getStringExtra(IntentKey.TRACK.name)
+        track = App.gson.fromJson(trackJson, Track::class.java)
+    }
+
+    private fun renderTrack(model: Track) {
         Glide.with(this)
-            .load(track.getArtworkUrl(512))
+            .load(model.getArtworkUrl(512))
             .placeholder(R.drawable.placeholder_track)
             .transform(RoundedCorners(8f.toPx(this)))
             .into(imageArtwork)
 
-        tvTrackName.text = track.trackName
-        tvArtistName.text = track.artistName
-        tvTrackTimeRemaining.text = track.trackTime.toMmSs()
+        tvTrackName.text = model.trackName
+        tvArtistName.text = model.artistName
+        tvTrackTimeRemaining.text = "0:00"
 
-        tvTrackTimeColumnRight.text = track.trackTime.toMmSs()
+        tvTrackTimeColumnRight.text = model.trackTime.toMmSs()
 
-        if (track.collectionName.isNotBlank()) {
-            tvCollectionNameColumnRight.text = track.collectionName
+        if (model.collectionName.isNotBlank()) {
+            tvCollectionNameColumnRight.text = model.collectionName
 
             tvCollectionNameColumnLeft.isVisible = true
             tvCollectionNameColumnRight.isVisible = true
         }
 
-        if (track.releaseDate.isNotBlank()) {
-            tvReleaseDateColumnRight.text = track.releaseDate.take(4)
+        if (model.releaseDate.isNotBlank()) {
+            tvReleaseDateColumnRight.text = model.releaseDate.take(4)
 
             tvReleaseDateColumnLeft.isVisible = true
             tvReleaseDateColumnRight.isVisible = true
         }
 
-        tvPrimaryGenreNameColumnRight.text = track.primaryGenreName
-        tvCountryColumnRight.text = track.country
+        tvPrimaryGenreNameColumnRight.text = model.primaryGenreName
+        tvCountryColumnRight.text = model.country
+    }
+
+    private fun initPlayer() {
+        player.setDataSource(track.previewUrl)
+        player.prepareAsync()
+        player.setOnPreparedListener {
+            btnPlay.isEnabled = true
+            playerState = PlayerState.PREPARED
+        }
+        player.setOnCompletionListener {
+            btnPlay.setIconResource(R.drawable.icon_play)
+            playerState = PlayerState.PREPARED
+
+            mainHandler.removeCallbacks(countdownRunnable)
+            tvTrackTimeRemaining.text = "0:00"
+        }
+    }
+
+    private fun startPlayer() {
+        player.start()
+        btnPlay.setIconResource(R.drawable.icon_pause)
+        playerState = PlayerState.PLAYING
+
+        mainHandler.post(countdownRunnable)
+    }
+
+    private fun pausePlayer() {
+        player.pause()
+        btnPlay.setIconResource(R.drawable.icon_play)
+        playerState = PlayerState.PAUSED
+
+        mainHandler.removeCallbacks(countdownRunnable)
+    }
+
+    private fun getCurrentPosition() = player.currentPosition.toLong()
+
+    private enum class PlayerState {
+        DEFAULT,
+        PREPARED,
+        PLAYING,
+        PAUSED,
     }
 }

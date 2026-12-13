@@ -80,23 +80,27 @@
             app:layout_constraintTop_toBottomOf="@+id/tv_track_name"
             tools:text="The Beatles " />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_add_to_media_library"
             style="@style/AudioPlayerButtons"
             android:layout_width="51dp"
             android:layout_height="51dp"
             android:layout_marginTop="54dp"
+            android:foreground="@drawable/bg_button_pressed"
             app:icon="@drawable/icon_add_to_media_library"
             app:layout_constraintEnd_toStartOf="@+id/btn_play"
             app:layout_constraintHorizontal_chainStyle="spread_inside"
             app:layout_constraintStart_toStartOf="@+id/guideline_left"
-            app:layout_constraintTop_toBottomOf="@+id/tv_artist_name" />
+            app:layout_constraintTop_toBottomOf="@+id/tv_artist_name"
+            app:rippleColor="@null" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_play"
             style="@style/PlayButton"
             android:layout_width="83.33dp"
             android:layout_height="83.33dp"
+            android:enabled="false"
+            android:foreground="@drawable/bg_button_pressed"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:paddingLeft="0dp"
@@ -110,17 +114,20 @@
             app:layout_constraintBottom_toBottomOf="@+id/btn_add_to_media_library"
             app:layout_constraintEnd_toStartOf="@+id/btn_add_to_favorites"
             app:layout_constraintStart_toEndOf="@+id/btn_add_to_media_library"
-            app:layout_constraintTop_toTopOf="@+id/btn_add_to_media_library" />
+            app:layout_constraintTop_toTopOf="@+id/btn_add_to_media_library"
+            app:rippleColor="@null" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_add_to_favorites"
             style="@style/AudioPlayerButtons"
             android:layout_width="51dp"
             android:layout_height="51dp"
+            android:foreground="@drawable/bg_button_pressed"
             app:icon="@drawable/icon_heart"
             app:layout_constraintEnd_toStartOf="@+id/guideline_right"
             app:layout_constraintStart_toEndOf="@+id/btn_play"
-            app:layout_constraintTop_toTopOf="@+id/btn_add_to_media_library" />
+            app:layout_constraintTop_toTopOf="@+id/btn_add_to_media_library"
+            app:rippleColor="@null" />
 
         <TextView
             android:id="@+id/tv_track_time_remaining"
@@ -131,7 +138,7 @@
             app:layout_constraintEnd_toEndOf="@+id/btn_play"
             app:layout_constraintStart_toStartOf="@+id/btn_play"
             app:layout_constraintTop_toBottomOf="@+id/btn_play"
-            tools:text="5:35" />
+            tools:text="0:00" />
 
         <TextView
             android:id="@+id/tv_track_time_column_left"

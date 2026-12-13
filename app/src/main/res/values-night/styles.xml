@@ -24,6 +24,7 @@
     <style name="Switch" parent="Regular.16">
         <item name="thumbTint">@color/yp_blue</item>
         <item name="trackTint">@color/yp_blue_light</item>
+        <item name="android:textColor">@color/yp_white</item>
     </style>
 
     <style name="EditTextSearch" parent="Regular.16">

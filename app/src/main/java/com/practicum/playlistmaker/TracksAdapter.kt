@@ -1,11 +1,13 @@
 package com.practicum.playlistmaker
 
-import android.content.Intent
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 
-class TracksAdapter(private val tracks: List<Track>) : RecyclerView.Adapter<TrackViewHolder>() {
+class TracksAdapter(
+    private val tracks: List<Track>,
+    private val clickListener: TrackClickListener,
+) : RecyclerView.Adapter<TrackViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TrackViewHolder {
         val itemView = LayoutInflater
@@ -18,15 +20,7 @@ class TracksAdapter(private val tracks: List<Track>) : RecyclerView.Adapter<Trac
     override fun onBindViewHolder(holder: TrackViewHolder, position: Int) {
         holder.bind(tracks[position])
 
-        holder.itemView.setOnClickListener {
-            SearchHistory.put(tracks[position])
-
-            val trackJson = App.gson.toJson(tracks[position])
-            val intent = Intent(holder.itemView.context, AudioPlayerActivity::class.java)
-                .putExtra("TRACK", trackJson)
-
-            holder.itemView.context.startActivity(intent)
-        }
+        holder.itemView.setOnClickListener { clickListener.onTrackClick(tracks, position, holder.itemView.context) }
     }
 
     override fun getItemCount(): Int = tracks.size
