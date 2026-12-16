@@ -16,11 +16,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnSettings: Button
     private lateinit var btnMediaLibrary: Button
 
+    private val onClickDebouncer = OnClickDebouncer(500L)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContentView(R.layout.activity_main)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
@@ -41,15 +43,21 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         btnSearch.setOnClickListener {
-            startActivity(Intent(this, SearchActivity::class.java))
+            onClickDebouncer.clickDebounce {
+                startActivity(Intent(this, SearchActivity::class.java))
+            }
         }
 
         btnMediaLibrary.setOnClickListener {
-            startActivity(Intent(this, MediaLibraryActivity::class.java))
+            onClickDebouncer.clickDebounce {
+                startActivity(Intent(this, MediaLibraryActivity::class.java))
+            }
         }
 
         btnSettings.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
+            onClickDebouncer.clickDebounce {
+                startActivity(Intent(this, SettingsActivity::class.java))
+            }
         }
     }
 }

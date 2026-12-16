@@ -6,11 +6,15 @@ class SearchHistory {
 
     val recentTracks = mutableListOf<Track>()
 
-    fun fetchData() {
-        val tracksJson = App.sharedPrefs.getString(PrefsKey.RECENT_TRACKS.name, null)
+    init {
+        loadData()
+    }
+
+    private fun loadData() {
+        val tracksJson = sharedPrefs.getString(PrefsKey.RECENT_TRACKS.name, null)
 
         if (tracksJson != null) {
-            val tracks = App.gson.fromJson(tracksJson, Array<Track>::class.java)
+            val tracks = gson.fromJson(tracksJson, Array<Track>::class.java)
             recentTracks.clear()
             recentTracks.addAll(tracks)
         }
@@ -41,9 +45,8 @@ class SearchHistory {
             recentTracks.add(0, track)
         }
 
-        App.sharedPrefs.edit {
-            putString(PrefsKey.RECENT_TRACKS.name, App.gson.toJson(recentTracks))
+        sharedPrefs.edit {
+            putString(PrefsKey.RECENT_TRACKS.name, gson.toJson(recentTracks))
         }
     }
-
 }

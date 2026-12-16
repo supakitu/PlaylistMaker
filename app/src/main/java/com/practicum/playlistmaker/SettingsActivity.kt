@@ -33,7 +33,7 @@ class SettingsActivity : AppCompatActivity() {
         setupViews()
         setupListeners()
 
-        switchDarkTheme.isChecked = App.sharedPrefs.getBoolean(
+        switchDarkTheme.isChecked = sharedPrefs.getBoolean(
             PrefsKey.DARK_THEME.name,
             App.DARK_THEME_DEFAULT
         )
@@ -51,7 +51,7 @@ class SettingsActivity : AppCompatActivity() {
         toolbar.setNavigationOnClickListener { finish() }
 
         switchDarkTheme.setOnCheckedChangeListener { _, isChecked ->
-            App.sharedPrefs.edit {
+            sharedPrefs.edit {
                 putBoolean(PrefsKey.DARK_THEME.name, isChecked)
             }
 

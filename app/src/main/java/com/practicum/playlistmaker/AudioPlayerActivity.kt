@@ -38,12 +38,11 @@ class AudioPlayerActivity : AppCompatActivity() {
 
     private lateinit var track: Track
 
-    private var player = MediaPlayer()
-    private var playerState = PlayerState.DEFAULT
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val playerManager = MediaPlayerManager()
 
     private val countdownRunnable: Runnable = Runnable {
-        tvTrackTimeRemaining.text = getCurrentPosition().toMmSs()
+        tvTrackTimeRemaining.text = playerManager.getCurrentPosition().toMmSs()
         mainHandler.postDelayed(countdownRunnable, 300L)
     }
 
@@ -61,22 +60,24 @@ class AudioPlayerActivity : AppCompatActivity() {
         setupListeners()
 
         initTrackFromIntent()
-        renderTrack(track)
+        renderTrack()
 
-        initPlayer()
+        playerManager.initPlayer()
     }
 
     override fun onPause() {
         super.onPause()
 
-        pausePlayer()
+        if (playerManager.playerState == PlayerState.PLAYING) {
+            playerManager.pausePlayer()
+        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
 
         mainHandler.removeCallbacks(countdownRunnable)
-        player.release()
+        playerManager.player.release()
     }
 
     private fun setupViews() {
@@ -103,88 +104,103 @@ class AudioPlayerActivity : AppCompatActivity() {
         toolbar.setNavigationOnClickListener { finish() }
 
         btnPlay.setOnClickListener {
-            when (playerState) {
-                PlayerState.DEFAULT -> {}
-                PlayerState.PREPARED, PlayerState.PAUSED -> startPlayer()
-                PlayerState.PLAYING -> pausePlayer()
-            }
+            playerManager.togglePlayback()
         }
     }
 
+
     private fun initTrackFromIntent() {
         val trackJson = intent.getStringExtra(IntentKey.TRACK.name)
-        track = App.gson.fromJson(trackJson, Track::class.java)
+        track = gson.fromJson(trackJson, Track::class.java)
     }
 
-    private fun renderTrack(model: Track) {
+    private fun renderTrack() {
         Glide.with(this)
-            .load(model.getArtworkUrl(512))
+            .load(track.getArtworkUrl(512))
             .placeholder(R.drawable.placeholder_track)
             .transform(RoundedCorners(8f.toPx(this)))
             .into(imageArtwork)
 
-        tvTrackName.text = model.trackName
-        tvArtistName.text = model.artistName
-        tvTrackTimeRemaining.text = "0:00"
+        tvTrackName.text = track.trackName
+        tvArtistName.text = track.artistName
+        tvTrackTimeRemaining.text = ZERO_TIME_TEXT
 
-        tvTrackTimeColumnRight.text = model.trackTime.toMmSs()
+        tvTrackTimeColumnRight.text = track.trackTime.toMmSs()
 
-        if (model.collectionName.isNotBlank()) {
-            tvCollectionNameColumnRight.text = model.collectionName
-
+        if (track.collectionName.isNotBlank()) {
+            tvCollectionNameColumnRight.text = track.collectionName
             tvCollectionNameColumnLeft.isVisible = true
             tvCollectionNameColumnRight.isVisible = true
         }
 
-        if (model.releaseDate.isNotBlank()) {
-            tvReleaseDateColumnRight.text = model.releaseDate.take(4)
-
+        if (track.releaseDate.isNotBlank()) {
+            tvReleaseDateColumnRight.text = track.releaseDate.take(4)
             tvReleaseDateColumnLeft.isVisible = true
             tvReleaseDateColumnRight.isVisible = true
         }
 
-        tvPrimaryGenreNameColumnRight.text = model.primaryGenreName
-        tvCountryColumnRight.text = model.country
+        tvPrimaryGenreNameColumnRight.text = track.primaryGenreName
+        tvCountryColumnRight.text = track.country
     }
 
-    private fun initPlayer() {
-        player.setDataSource(track.previewUrl)
-        player.prepareAsync()
-        player.setOnPreparedListener {
-            btnPlay.isEnabled = true
-            playerState = PlayerState.PREPARED
-        }
-        player.setOnCompletionListener {
-            btnPlay.setIconResource(R.drawable.icon_play)
-            playerState = PlayerState.PREPARED
-
-            mainHandler.removeCallbacks(countdownRunnable)
-            tvTrackTimeRemaining.text = "0:00"
-        }
+    companion object {
+        private const val ZERO_TIME_TEXT = "0:00"
     }
-
-    private fun startPlayer() {
-        player.start()
-        btnPlay.setIconResource(R.drawable.icon_pause)
-        playerState = PlayerState.PLAYING
-
-        mainHandler.post(countdownRunnable)
-    }
-
-    private fun pausePlayer() {
-        player.pause()
-        btnPlay.setIconResource(R.drawable.icon_play)
-        playerState = PlayerState.PAUSED
-
-        mainHandler.removeCallbacks(countdownRunnable)
-    }
-
-    private fun getCurrentPosition() = player.currentPosition.toLong()
 
     private enum class PlayerState {
         DEFAULT,
         PREPARED,
         PLAYING,
         PAUSED,
+    }
+
+    private inner class MediaPlayerManager {
+
+        var player = MediaPlayer()
+        var playerState = PlayerState.DEFAULT
+
+        fun initPlayer() {
+            player.setDataSource(track.previewUrl)
+            player.prepareAsync()
+
+            player.setOnPreparedListener {
+                btnPlay.isEnabled = true
+                playerState = PlayerState.PREPARED
+            }
+
+            player.setOnCompletionListener {
+                btnPlay.setIconResource(R.drawable.icon_play)
+                playerState = PlayerState.PREPARED
+
+                mainHandler.removeCallbacks(countdownRunnable)
+                tvTrackTimeRemaining.text = ZERO_TIME_TEXT
+            }
+        }
+
+        fun startPlayer() {
+            player.start()
+            btnPlay.setIconResource(R.drawable.icon_pause)
+            playerState = PlayerState.PLAYING
+
+            mainHandler.post(countdownRunnable)
+        }
+
+        fun pausePlayer() {
+            player.pause()
+            btnPlay.setIconResource(R.drawable.icon_play)
+            playerState = PlayerState.PAUSED
+
+            mainHandler.removeCallbacks(countdownRunnable)
+        }
+
+        fun togglePlayback() {
+            when (playerState) {
+                PlayerState.DEFAULT -> {}
+                PlayerState.PREPARED, PlayerState.PAUSED -> startPlayer()
+                PlayerState.PLAYING -> pausePlayer()
+            }
+        }
+
+        fun getCurrentPosition() = player.currentPosition.toLong()
     }
 }
