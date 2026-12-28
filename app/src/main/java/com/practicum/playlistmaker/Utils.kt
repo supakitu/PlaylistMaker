@@ -1,7 +1,9 @@
 package com.practicum.playlistmaker
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.TypedValue
+import com.google.gson.Gson
 
 fun Long.toMmSs(): String {
     val totalSeconds = this / 1000
@@ -18,3 +20,6 @@ fun Float.toPx(context: Context): Int {
         context.resources.displayMetrics
     ).toInt()
 }
+
+val gson = Gson()
+lateinit var sharedPrefs: SharedPreferences

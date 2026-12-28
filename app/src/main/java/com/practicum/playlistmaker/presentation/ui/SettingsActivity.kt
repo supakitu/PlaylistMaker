@@ -1,4 +1,4 @@
-package com.practicum.playlistmaker
+package com.practicum.playlistmaker.presentation.ui
 
 import android.content.Intent
 import android.os.Bundle
@@ -11,6 +11,11 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.switchmaterial.SwitchMaterial
+import com.practicum.playlistmaker.App
+import com.practicum.playlistmaker.PrefsKey
+import com.practicum.playlistmaker.R
+import com.practicum.playlistmaker.presentation.utils.OnClickDebouncer
+import com.practicum.playlistmaker.sharedPrefs
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -19,6 +24,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var btnShare: MaterialButton
     private lateinit var btnSupport: MaterialButton
     private lateinit var btnUserAgreement: MaterialButton
+
+    private val onClickDebouncer = OnClickDebouncer(500L)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,10 +40,16 @@ class SettingsActivity : AppCompatActivity() {
         setupViews()
         setupListeners()
 
-        switchDarkTheme.isChecked = App.sharedPrefs.getBoolean(
+        switchDarkTheme.isChecked = sharedPrefs.getBoolean(
             PrefsKey.DARK_THEME.name,
             App.DARK_THEME_DEFAULT
         )
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+
+        onClickDebouncer.removeCallbacks()
     }
 
     private fun setupViews() {
@@ -51,7 +64,7 @@ class SettingsActivity : AppCompatActivity() {
         toolbar.setNavigationOnClickListener { finish() }
 
         switchDarkTheme.setOnCheckedChangeListener { _, isChecked ->
-            App.sharedPrefs.edit {
+            sharedPrefs.edit {
                 putBoolean(PrefsKey.DARK_THEME.name, isChecked)
             }
 
@@ -59,31 +72,37 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         btnShare.setOnClickListener {
-            val link = getString(R.string.link_practicum_android_developer)
+            onClickDebouncer.clickDebounce {
+                val link = getString(R.string.link_practicum_android_developer)
 
-            val intent = Intent(Intent.ACTION_SEND)
-                .putExtra(Intent.EXTRA_TEXT, link)
-            intent.type = "text/plain"
+                val intent = Intent(Intent.ACTION_SEND)
+                    .putExtra(Intent.EXTRA_TEXT, link)
+                intent.type = "text/plain"
 
-            startActivity(intent)
+                startActivity(intent)
+            }
         }
 
         btnSupport.setOnClickListener {
-            val myEmail = getString(R.string.some_email)
-            val emailSubject = getString(R.string.email_subject)
-            val emailText = getString(R.string.email_text)
+            onClickDebouncer.clickDebounce {
+                val myEmail = getString(R.string.some_email)
+                val emailSubject = getString(R.string.email_subject)
+                val emailText = getString(R.string.email_text)
 
-            val intent = Intent(Intent.ACTION_SENDTO, "mailto:$myEmail".toUri())
-                .putExtra(Intent.EXTRA_SUBJECT, emailSubject)
-                .putExtra(Intent.EXTRA_TEXT, emailText)
+                val intent = Intent(Intent.ACTION_SENDTO, "mailto:$myEmail".toUri())
+                    .putExtra(Intent.EXTRA_SUBJECT, emailSubject)
+                    .putExtra(Intent.EXTRA_TEXT, emailText)
 
-            startActivity(intent)
+                startActivity(intent)
+            }
         }
 
         btnUserAgreement.setOnClickListener {
-            val link = getString(R.string.link_practicum_offer)
+            onClickDebouncer.clickDebounce {
+                val link = getString(R.string.link_practicum_offer)
 
-            startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
+                startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
+            }
         }
     }
 }

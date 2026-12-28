@@ -1,9 +1,7 @@
 package com.practicum.playlistmaker
 
 import android.app.Application
-import android.content.SharedPreferences
 import androidx.appcompat.app.AppCompatDelegate
-import com.google.gson.Gson
 
 class App : Application() {
 
@@ -18,8 +16,6 @@ class App : Application() {
 
     companion object {
         const val DARK_THEME_DEFAULT = false
-        lateinit var sharedPrefs: SharedPreferences
-        val gson = Gson()
 
         fun switchTheme(isDarkTheme: Boolean) {
             if (isDarkTheme) {

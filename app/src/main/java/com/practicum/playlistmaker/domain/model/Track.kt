@@ -1,13 +1,11 @@
-package com.practicum.playlistmaker
-
-import com.google.gson.annotations.SerializedName
+package com.practicum.playlistmaker.domain.model
 
 data class Track(
     val trackId: Long,
     val trackName: String,
     val artistName: String,
-    @SerializedName("trackTimeMillis") val trackTime: Long,
-    @SerializedName("artworkUrl100") val artworkUrl: String,
+    val trackTime: Long,
+    val artworkUrl: String,
     val collectionName: String,
     val releaseDate: String,
     val country: String,
