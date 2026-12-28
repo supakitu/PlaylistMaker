@@ -1,26 +1,20 @@
-package com.practicum.playlistmaker
+package com.practicum.playlistmaker.data.local
 
 import androidx.core.content.edit
+import com.practicum.playlistmaker.PrefsKey
+import com.practicum.playlistmaker.domain.model.Track
+import com.practicum.playlistmaker.gson
+import com.practicum.playlistmaker.sharedPrefs
 
-class SearchHistory {
+class SearchHistory : TrackStorage {
 
-    val recentTracks = mutableListOf<Track>()
+    override val recentTracks = mutableListOf<Track>()
 
     init {
         loadData()
     }
 
-    private fun loadData() {
-        val tracksJson = sharedPrefs.getString(PrefsKey.RECENT_TRACKS.name, null)
-
-        if (tracksJson != null) {
-            val tracks = gson.fromJson(tracksJson, Array<Track>::class.java)
-            recentTracks.clear()
-            recentTracks.addAll(tracks)
-        }
-    }
-
-    fun put(track: Track) {
+    override fun put(track: Track) {
         var isMatch = false
 
         if (recentTracks.isNotEmpty()) {
@@ -45,8 +39,22 @@ class SearchHistory {
             recentTracks.add(0, track)
         }
 
+        saveTracksLocally()
+    }
+
+    private fun saveTracksLocally() {
         sharedPrefs.edit {
             putString(PrefsKey.RECENT_TRACKS.name, gson.toJson(recentTracks))
+        }
+    }
+
+    private fun loadData() {
+        val tracksJson = sharedPrefs.getString(PrefsKey.RECENT_TRACKS.name, null)
+
+        if (tracksJson != null) {
+            val tracks = gson.fromJson(tracksJson, Array<Track>::class.java)
+            recentTracks.clear()
+            recentTracks.addAll(tracks)
         }
     }
 }

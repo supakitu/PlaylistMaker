@@ -1,4 +1,4 @@
-package com.practicum.playlistmaker
+package com.practicum.playlistmaker.presentation.utils
 
 import android.os.Handler
 import android.os.Looper

@@ -1,9 +1,7 @@
 package com.practicum.playlistmaker
 
 import android.app.Application
-import android.content.SharedPreferences
 import androidx.appcompat.app.AppCompatDelegate
-import com.google.gson.Gson
 
 class App : Application() {
 

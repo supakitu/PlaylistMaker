@@ -1,7 +1,9 @@
-package com.practicum.playlistmaker
+package com.practicum.playlistmaker.presentation.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -18,6 +20,17 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.RecyclerView
+import com.practicum.playlistmaker.Creator
+import com.practicum.playlistmaker.IntentKey
+import com.practicum.playlistmaker.PrefsKey
+import com.practicum.playlistmaker.R
+import com.practicum.playlistmaker.domain.model.Track
+import com.practicum.playlistmaker.gson
+import com.practicum.playlistmaker.presentation.RecentTracksAdapter
+import com.practicum.playlistmaker.presentation.TracksAdapter
+import com.practicum.playlistmaker.presentation.utils.OnClickDebouncer
+import com.practicum.playlistmaker.presentation.utils.OnSearchDebouncer
+import com.practicum.playlistmaker.sharedPrefs
 
 class SearchActivity : AppCompatActivity() {
 
@@ -33,15 +46,14 @@ class SearchActivity : AppCompatActivity() {
     private lateinit var rvRecentTracks: RecyclerView
     private lateinit var btnClearHistory: Button
 
-    private val iTunesService = ITunesService()
-    private val tracks = mutableListOf<Track>()
-    private val searchHistory = SearchHistory()
-
     private var lastSearchQuery: String? = null
 
-    private val ui = UiManager()
+    private val tracksInteractor = Creator.provideTracksInteractor()
+    private val tracks = mutableListOf<Track>()
     private val onClickDebouncer = OnClickDebouncer(500L)
     private val onSearchDebouncer = OnSearchDebouncer({ searchRequest() }, 800L)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val ui = UiManager()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,6 +74,7 @@ class SearchActivity : AppCompatActivity() {
 
         onClickDebouncer.removeCallbacks()
         onSearchDebouncer.removeCallbacks()
+        mainHandler.removeCallbacksAndMessages(null)
     }
 
     private fun setupViews() {
@@ -79,7 +92,7 @@ class SearchActivity : AppCompatActivity() {
 
         rvTracks.adapter = TracksAdapter(tracks) { tracks, position, context ->
             onClickDebouncer.clickDebounce {
-                searchHistory.put(tracks[position])
+                tracksInteractor.put(tracks[position])
 
                 val trackJson = gson.toJson(tracks[position])
                 val intent = Intent(context, AudioPlayerActivity::class.java)
@@ -89,7 +102,7 @@ class SearchActivity : AppCompatActivity() {
             }
         }
 
-        rvRecentTracks.adapter = RecentTracksAdapter(searchHistory.recentTracks) { tracks, position, context ->
+        rvRecentTracks.adapter = RecentTracksAdapter(tracksInteractor.recentTracks) { tracks, position, context ->
             onClickDebouncer.clickDebounce {
                 val trackJson = gson.toJson(tracks[position])
                 val intent = Intent(context, AudioPlayerActivity::class.java)
@@ -145,7 +158,7 @@ class SearchActivity : AppCompatActivity() {
                 remove(PrefsKey.RECENT_TRACKS.name)
             }
 
-            searchHistory.recentTracks.clear()
+            tracksInteractor.recentTracks.clear()
             ui.hideRecentTracks()
         }
     }
@@ -166,35 +179,28 @@ class SearchActivity : AppCompatActivity() {
     }
 
     private fun searchTracks(query: String) {
-        iTunesService.searchTracks(
-            query,
-            onResponse = { response ->
+        tracksInteractor.searchTracks(query) { foundTracks ->
+            mainHandler.post {
                 ui.hideProgressBar()
                 ui.hideRecentTracks()
 
-                val results = response.body()?.results
-
-                if (!results.isNullOrEmpty()) {
+                if (foundTracks.isNotEmpty()) {
                     tracks.clear()
-                    tracks.addAll(results)
+                    tracks.addAll(foundTracks)
 
                     rvTracks.adapter?.notifyDataSetChanged()
                     ui.showRvTracks()
                 } else {
                     ui.showEmptyState()
                 }
-            },
-            onFailure = {
-                ui.hideProgressBar()
-                ui.showOfflineState()
             }
-        )
+        }
     }
 
     private inner class UiManager {
 
         fun toggleRvTracksVisibility() {
-            if (searchHistory.recentTracks.isNotEmpty() && etSearch.hasFocus() && etSearch.text.isEmpty()) {
+            if (tracksInteractor.recentTracks.isNotEmpty() && etSearch.hasFocus() && etSearch.text.isEmpty()) {
                 hideRvTracks()
                 hideEmptyState()
                 hideOfflineState()

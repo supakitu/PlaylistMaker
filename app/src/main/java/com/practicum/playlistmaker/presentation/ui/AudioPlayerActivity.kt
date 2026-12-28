@@ -1,4 +1,4 @@
-package com.practicum.playlistmaker
+package com.practicum.playlistmaker.presentation.ui
 
 import android.media.MediaPlayer
 import android.os.Bundle
@@ -15,6 +15,12 @@ import androidx.core.view.isVisible
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import com.google.android.material.button.MaterialButton
+import com.practicum.playlistmaker.IntentKey
+import com.practicum.playlistmaker.R
+import com.practicum.playlistmaker.domain.model.Track
+import com.practicum.playlistmaker.gson
+import com.practicum.playlistmaker.toMmSs
+import com.practicum.playlistmaker.toPx
 
 class AudioPlayerActivity : AppCompatActivity() {
 
@@ -69,7 +75,7 @@ class AudioPlayerActivity : AppCompatActivity() {
         super.onPause()
 
         if (playerManager.playerState == PlayerState.PLAYING) {
-            playerManager.pausePlayer()
+            playerManager.pause()
         }
     }
 
@@ -177,7 +183,7 @@ class AudioPlayerActivity : AppCompatActivity() {
             }
         }
 
-        fun startPlayer() {
+        fun start() {
             player.start()
             btnPlay.setIconResource(R.drawable.icon_pause)
             playerState = PlayerState.PLAYING
@@ -185,7 +191,7 @@ class AudioPlayerActivity : AppCompatActivity() {
             mainHandler.post(countdownRunnable)
         }
 
-        fun pausePlayer() {
+        fun pause() {
             player.pause()
             btnPlay.setIconResource(R.drawable.icon_play)
             playerState = PlayerState.PAUSED
@@ -196,8 +202,8 @@ class AudioPlayerActivity : AppCompatActivity() {
         fun togglePlayback() {
             when (playerState) {
                 PlayerState.DEFAULT -> {}
-                PlayerState.PREPARED, PlayerState.PAUSED -> startPlayer()
-                PlayerState.PLAYING -> pausePlayer()
+                PlayerState.PREPARED, PlayerState.PAUSED -> start()
+                PlayerState.PLAYING -> pause()
             }
         }
 
